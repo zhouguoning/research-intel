@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Investment Research Intelligence"
+version = "1.0.0"
+id = "artifacts/research-intel"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22875
+
+[services.development]
+run = "pnpm --filter @workspace/research-intel run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/research-intel", "run", "build" ]
+publicDir = "artifacts/research-intel/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22875"
+BASE_PATH = "/"

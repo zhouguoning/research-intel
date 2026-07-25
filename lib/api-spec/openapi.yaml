@@ -1,0 +1,326 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: research
+    description: Investment research analysis operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /research/fetch-url:
+    post:
+      operationId: fetchUrl
+      tags: [research]
+      summary: Fetch article content from URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FetchUrlBody"
+      responses:
+        "200":
+          description: Fetched article content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FetchUrlResponse"
+        "400":
+          description: Bad request
+
+  /research/analyze:
+    post:
+      operationId: analyzeResearch
+      tags: [research]
+      summary: Analyze research content (SSE streaming)
+      description: Streams AI analysis of investment research content
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeResearchBody"
+      responses:
+        "200":
+          description: SSE stream of analysis chunks
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        "400":
+          description: Bad request
+
+  /research/history:
+    get:
+      operationId: listResearchHistory
+      tags: [research]
+      summary: List past research analyses
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of research analyses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResearchHistoryList"
+
+  /research/history/{id}:
+    get:
+      operationId: getResearchItem
+      tags: [research]
+      summary: Get a specific research analysis
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Research analysis item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResearchItem"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteResearchItem
+      tags: [research]
+      summary: Delete a research analysis
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+        "404":
+          description: Not found
+
+  /research/stats:
+    get:
+      operationId: getResearchStats
+      tags: [research]
+      summary: Get research statistics
+      responses:
+        "200":
+          description: Research usage statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResearchStats"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    FetchUrlBody:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+        - url
+
+    FetchUrlResponse:
+      type: object
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+        source:
+          type: string
+        publishedAt:
+          type: string
+          nullable: true
+      required:
+        - title
+        - content
+        - source
+
+    AnalyzeResearchBody:
+      type: object
+      properties:
+        content:
+          type: string
+        sourceUrl:
+          type: string
+          nullable: true
+        sourceTitle:
+          type: string
+          nullable: true
+        inputMode:
+          type: string
+          enum: [text, url]
+      required:
+        - content
+        - inputMode
+
+    ResearchItem:
+      type: object
+      properties:
+        id:
+          type: string
+        inputMode:
+          type: string
+        sourceUrl:
+          type: string
+          nullable: true
+        sourceTitle:
+          type: string
+          nullable: true
+        contentSnippet:
+          type: string
+        analysis:
+          type: string
+        sentiment:
+          type: string
+          enum: [bullish, bearish, neutral]
+          nullable: true
+        assetClasses:
+          type: array
+          items:
+            type: string
+        themes:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - inputMode
+        - contentSnippet
+        - analysis
+        - assetClasses
+        - themes
+        - createdAt
+
+    ResearchHistoryList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResearchItem"
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+      required:
+        - items
+        - total
+        - limit
+        - offset
+
+    ResearchStats:
+      type: object
+      properties:
+        totalAnalyses:
+          type: integer
+        urlAnalyses:
+          type: integer
+        textAnalyses:
+          type: integer
+        topAssetClasses:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              count:
+                type: integer
+            required:
+              - name
+              - count
+        topThemes:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              count:
+                type: integer
+            required:
+              - name
+              - count
+        recentSentiment:
+          type: object
+          properties:
+            bullish:
+              type: integer
+            bearish:
+              type: integer
+            neutral:
+              type: integer
+          required:
+            - bullish
+            - bearish
+            - neutral
+      required:
+        - totalAnalyses
+        - urlAnalyses
+        - textAnalyses
+        - topAssetClasses
+        - topThemes
+        - recentSentiment
+
+    DeleteResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
